@@ -1,9 +1,33 @@
-# admin.py
 from django.contrib import admin
 from .models import (
     Role, OrderStatus, Category, Tag,
-    User, Product, Order, OrderItem, Review, Banner
+    User, Product, Order, OrderItem, Review, Banner,
+    PriceList  # добавили импорт новой модели
 )
+from django.http import HttpResponse
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+
+
+# Функция для генерации PDF (admin action)
+def generate_pdf(modeladmin, request, queryset):
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="products.pdf"'
+    p = canvas.Canvas(response, pagesize=A4)
+    width, height = A4
+    p.drawString(30, height - 30, "Spisok tovarov")  # латиница
+    y = height - 60
+    for product in queryset:
+        p.drawString(30, y, f"ID: {product.id} — {product.price} rub.")
+        y -= 20
+        if y < 50:
+            p.showPage()
+            y = height - 30
+    p.save()
+    return response
+
+
+generate_pdf.short_description = "Создать PDF с выбранными товарами"
 
 
 @admin.register(Role)
@@ -82,15 +106,23 @@ class ReviewInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'category', 'price', 'stock_quantity', 'is_active', 'get_discount')
+    list_display = (
+        'id',
+        'name',
+        'category',
+        'price',
+        'stock_quantity',
+        'is_active',
+        'get_discount',
+    )
     list_display_links = ('id', 'name')
     list_filter = ('is_active', 'category')
     search_fields = ('name', 'description', 'category__name', 'tags__name')
     readonly_fields = ('created_at',)
     date_hierarchy = 'created_at'
     raw_id_fields = ('category',)
-    filter_horizontal = ('tags',)
     inlines = [ReviewInline]
+    actions = [generate_pdf]  # добавили действие
 
     @admin.display(description='Скидка')
     def get_discount(self, obj):
@@ -121,12 +153,32 @@ class ReviewAdmin(admin.ModelAdmin):
 
 @admin.register(Banner)
 class BannerAdmin(admin.ModelAdmin):
-    list_display = ('id', 'title', 'get_product', 'is_active')
+    list_display = (
+        'id',
+        'title',
+        'get_product',
+        'is_active',
+        'starts_at',
+        'ends_at',
+        'get_status',
+    )
     list_display_links = ('id', 'title')
     list_filter = ('is_active',)
     search_fields = ('title', 'product__name')
     raw_id_fields = ('product',)
+    readonly_fields = ('get_status',)
+    date_hierarchy = 'starts_at'
 
     @admin.display(description='Товар')
     def get_product(self, obj):
         return obj.product.name if obj.product else '—'
+
+    @admin.display(description='Сейчас активен')
+    def get_status(self, obj):
+        return 'Да' if obj.is_currently_active() else 'Нет'
+
+
+@admin.register(PriceList)
+class PriceListAdmin(admin.ModelAdmin):
+    list_display = ('title', 'uploaded_at')
+    search_fields = ('title',)
