@@ -96,6 +96,7 @@ class User(models.Model):
     favorites = models.ManyToManyField(
         'Product',
         through='Favorite',
+        through_fields=('user', 'product'),
         related_name='favorited_by',
         blank=True,
         verbose_name='Избранное',
@@ -131,6 +132,11 @@ class Product(models.Model):
     name = models.CharField(
         max_length=255,
         verbose_name='Название',
+    )
+    name_en = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name='Название (англ.)',
     )
     description = models.TextField(
         blank=True,
@@ -347,9 +353,25 @@ class Banner(models.Model):
 
 # Промежуточная модель для ManyToMany "Избранное"
 class Favorite(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    added_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата добавления')
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='favorite_links',
+        verbose_name='Пользователь',
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name='favorite_links',
+        verbose_name='Товар',
+    )
+    added_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Дата добавления',
+    )
+
+    def __str__(self):
+        return f'{self.user} добавил {self.product}'
 
     class Meta:
         unique_together = ('user', 'product')
@@ -359,7 +381,7 @@ class Favorite(models.Model):
 class PriceList(models.Model):
     title = models.CharField(max_length=100, verbose_name='Название')
     file = models.FileField(upload_to='pricelists/', verbose_name='Файл')
-    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата загрузки')
 
     def __str__(self):
         return self.title

@@ -2,15 +2,22 @@ from django.contrib import admin
 from .models import (
     Role, OrderStatus, Category, Tag,
     User, Product, Order, OrderItem, Review, Banner,
-    PriceList  # добавили импорт новой модели
+    Favorite, PriceList
 )
 from django.http import HttpResponse
-from reportlab.pdfgen import canvas
-from reportlab.lib.pagesizes import A4
 
 
-# Функция для генерации PDF (admin action)
 def generate_pdf(modeladmin, request, queryset):
+    try:
+        from reportlab.pdfgen import canvas
+        from reportlab.lib.pagesizes import A4
+    except ModuleNotFoundError as exc:
+        return HttpResponse(
+            'Не установлена зависимость reportlab. Выполни: pip install -r requirements.txt',
+            status=500,
+            content_type='text/plain; charset=utf-8',
+        )
+
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = 'attachment; filename="products.pdf"'
     p = canvas.Canvas(response, pagesize=A4)
@@ -109,6 +116,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = (
         'id',
         'name',
+        'name_en',
         'category',
         'price',
         'stock_quantity',
@@ -121,6 +129,7 @@ class ProductAdmin(admin.ModelAdmin):
     readonly_fields = ('created_at',)
     date_hierarchy = 'created_at'
     raw_id_fields = ('category',)
+    filter_horizontal = ('tags',)
     inlines = [ReviewInline]
     actions = [generate_pdf]  # добавили действие
 
@@ -182,3 +191,13 @@ class BannerAdmin(admin.ModelAdmin):
 class PriceListAdmin(admin.ModelAdmin):
     list_display = ('title', 'uploaded_at')
     search_fields = ('title',)
+
+
+@admin.register(Favorite)
+class FavoriteAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'product', 'added_at')
+    list_display_links = ('id',)
+    list_filter = ('added_at',)
+    search_fields = ('user__email', 'user__name', 'product__name')
+    date_hierarchy = 'added_at'
+    raw_id_fields = ('user', 'product')

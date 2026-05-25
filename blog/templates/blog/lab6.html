@@ -1,0 +1,71 @@
+{% extends 'blog/base.html' %}
+{% block content %}
+
+{% if messages %}
+    <div>
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<h2>1) __contains и __icontains</h2>
+<form method="get">
+    <label>Что искать в названии товара (q):</label>
+    <input name="q" value="{{ contains_term }}">
+    <button type="submit">Искать</button>
+</form>
+<p><strong>name__contains="{{ contains_term }}"</strong>: {{ name_contains_count }} шт.</p>
+<p><strong>name__icontains="{{ contains_term }}"</strong>: {{ name_icontains_count }} шт.</p>
+
+<h2>2) count() и exists()</h2>
+<p><strong>Product.objects.exists()</strong>: {{ has_products }}</p>
+
+<h2>3) values() и values_list()</h2>
+<p><strong>values('id','name','price')</strong> (первые 10):</p>
+<pre>{{ product_values }}</pre>
+
+<p><strong>values_list('name', flat=True)</strong> (первые 10):</p>
+<pre>{{ product_names }}</pre>
+
+<h2>4) models.URLField()</h2>
+<p>Поле <strong>Banner.image_url</strong> — это URLField. Ниже первые 10 заполненных ссылок:</p>
+<pre>{{ banner_urls }}</pre>
+
+<h2>5) update() и delete()</h2>
+<p>
+    Тут демонстрация "по-настоящему", но строго на тестовом баннере с названием
+    <strong>{{ test_title }}</strong>.
+</p>
+<p><strong>exists()</strong> тестовый баннер существует: {{ test_banner_exists }}</p>
+<p><strong>count()</strong> активных TEST_LAB6 баннеров: {{ test_banner_active_count }}</p>
+
+<h3>Состояние TEST_LAB6 сейчас</h3>
+{% if test_banner %}
+    <ul>
+        <li><strong>id</strong>: {{ test_banner.id }}</li>
+        <li><strong>title</strong>: {{ test_banner.title }}</li>
+        <li><strong>is_active</strong>: {{ test_banner.is_active }}</li>
+        <li><strong>image_url</strong>: {{ test_banner.image_url|default:"(пусто)" }}</li>
+        <li><strong>starts_at</strong>: {{ test_banner.starts_at }}</li>
+        <li><strong>ends_at</strong>: {{ test_banner.ends_at|default:"(пусто)" }}</li>
+    </ul>
+{% else %}
+    <p>Тестового баннера пока нет. Нажми «Создать TEST_LAB6».</p>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <button name="action" value="create_test_banner" type="submit">
+        Создать TEST_LAB6 (get_or_create)
+    </button>
+    <button name="action" value="update_test_banner" type="submit">
+        update(): сделать is_active=False
+    </button>
+    <button name="action" value="delete_test_banner" type="submit">
+        delete(): удалить TEST_LAB6
+    </button>
+</form>
+
+{% endblock %}
+

@@ -1,0 +1,135 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}Главная — NEKO{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-12">
+        <section class="neko-hero p-4 p-md-5">
+            <h1 class="h2 mb-2">Аниме-магазин NEKO</h1>
+            <p class="neko-muted mb-3">
+                Новинки, топ по отзывам и быстрый поиск по каталогу фигурок, манги и мерча.
+            </p>
+            <p class="mb-0">
+                На складе: <strong>{{ active_products_total }}</strong> активных товаров
+            </p>
+        </section>
+    </div>
+
+    {% if q %}
+        <div class="col-12">
+            <section class="neko-card p-3 neko-search-results">
+                <h2 class="neko-widget-title">Результаты поиска: «{{ q }}»</h2>
+                {% if search_results %}
+                    <div class="list-group list-group-flush mt-2">
+                        {% for p in search_results %}
+                            <a class="list-group-item list-group-item-action" href="{{ p.get_absolute_url }}">
+                                <div class="d-flex justify-content-between gap-3">
+                                    <div>
+                                        <div class="fw-semibold">{{ p.name }}{% if p.name_en %} <span class="neko-muted">/ {{ p.name_en }}</span>{% endif %}</div>
+                                        <div class="small neko-muted">{{ p.category|default:"Без категории" }}</div>
+                                    </div>
+                                    <div class="text-nowrap fw-semibold">{{ p.price }} ₽</div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="neko-muted mb-0">Ничего не найдено. Попробуйте другое слово.</p>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+
+    <div class="col-12">
+        <section class="neko-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="neko-widget-title mb-0">Баннеры и акции</h2>
+                <a class="small neko-link" href="{% url 'catalog' %}">в каталог →</a>
+            </div>
+            <div class="row g-3">
+                {% for b in active_banners %}
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <article class="card h-100 neko-banner-card bg-dark border-secondary">
+                            {% if b.image_url %}
+                                <img src="{{ b.image_url }}" class="card-img-top" alt="{{ b.title }}">
+                            {% endif %}
+                            <div class="card-body">
+                                <h3 class="h6 fw-semibold">{{ b.title|default:"Баннер" }}</h3>
+                                {% if b.product %}
+                                    <p class="small neko-muted mb-2">Товар: {{ b.product.name }}</p>
+                                    <a class="btn btn-sm neko-btn-primary" href="{{ b.product.get_absolute_url }}">Открыть товар</a>
+                                    <button type="button" class="btn btn-sm btn-outline-light" disabled>♡ В избранное</button>
+                                {% else %}
+                                    <p class="small neko-muted mb-0">Товар не выбран</p>
+                                {% endif %}
+                            </div>
+                        </article>
+                    </div>
+                {% empty %}
+                    <p class="neko-muted mb-0">Сейчас нет активных баннеров.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <section class="neko-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="neko-widget-title mb-0">Новинки (7 дней)</h2>
+                <a class="small neko-link" href="{% url 'widget_new_products' %}">все →</a>
+            </div>
+            <ol class="list-unstyled mb-0 ps-0">
+                {% for p in new_products %}
+                    {% include 'blog/partials/product_widget_item.html' %}
+                {% empty %}
+                    <p class="neko-muted">Новинок нет. Запустите <code>py manage.py seed_demo</code>.</p>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <section class="neko-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="neko-widget-title mb-0">Топ по рейтингу</h2>
+                <a class="small neko-link" href="{% url 'widget_top_rated' %}">все →</a>
+            </div>
+            <ol class="list-unstyled mb-0 ps-0">
+                {% for p in top_rated %}
+                    {% include 'blog/partials/product_widget_item.html' %}
+                {% empty %}
+                    <p class="neko-muted">Пока нет товаров с отзывами.</p>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <section class="neko-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="neko-widget-title mb-0">Категории и теги</h2>
+                <a class="small neko-link" href="{% url 'widget_catalog' %}">каталог →</a>
+            </div>
+            <div class="mb-3">
+                <h3 class="h6">Категории</h3>
+                <ol class="mb-0 ps-3">
+                    {% for c in categories %}
+                        <li class="mb-1"><span class="fw-semibold">{{ c.name }}</span></li>
+                    {% empty %}
+                        <li class="neko-muted">Категорий нет</li>
+                    {% endfor %}
+                </ol>
+            </div>
+            <div>
+                <h3 class="h6">Теги</h3>
+                {% for t in tags %}
+                    <span class="badge rounded-pill neko-badge-tag me-1 mb-1">{{ t.name }}</span>
+                {% empty %}
+                    <span class="neko-muted">Тегов нет</span>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
