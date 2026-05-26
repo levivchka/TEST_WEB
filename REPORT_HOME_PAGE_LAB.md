@@ -132,8 +132,6 @@ py manage.py seed_demo
 - цвета, шрифты, отступы;  
 - тексты кнопок и заголовков.
 
-Текущая вёрстка — тёмная тема NEKO (Bootstrap 5 + `blog/static/blog/css/neko.css`). При наличии Figma стили подгоняются под Dev Mode / экспорт.
-
 ## 9. Запуск для демонстрации
 
 ```bash
@@ -141,5 +139,3 @@ py manage.py migrate
 py manage.py seed_demo
 py manage.py runserver
 ```
-
-Открыть: http://127.0.0.1:8000/
