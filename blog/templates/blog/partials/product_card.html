@@ -1,0 +1,23 @@
+{% load static %}
+<article class="neko-product-card">
+    <a href="{{ p.get_absolute_url }}">
+        <img
+            class="neko-product-card__img"
+            src="{% if p.image %}{{ p.image.url }}{% else %}{% static 'blog/img/product_placeholder.svg' %}{% endif %}"
+            alt="{{ p.name }}"
+            loading="lazy"
+        >
+        <p class="neko-product-card__code">NEKO{{ p.pk|stringformat:"04d" }}</p>        <h3 class="neko-product-card__name">{{ p.name }}</h3>
+        {% if p.name_en %}
+            <p class="neko-product-card__code">{{ p.name_en }}</p>
+        {% endif %}
+        {% if p.tags.all %}
+            <div class="neko-product-card__tags">
+                {% for t in p.tags.all|slice:":2" %}
+                    <span class="neko-badge-tag">{{ t.name }}</span>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <p class="neko-product-card__price">{{ p.price }} ₽</p>
+    </a>
+</article>

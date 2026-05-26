@@ -1,0 +1,22 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}Удалить товар — NEKO{% endblock %}
+
+{% block content %}
+<main class="neko-container neko-page">
+    <nav class="neko-breadcrumb">
+        <a href="{% url 'catalog' %}">Каталог</a> →
+        <span>Удаление</span>
+    </nav>
+
+    <div class="neko-form-card">
+        <h1 class="neko-widget-box__title">Удалить товар?</h1>
+        <p>Вы уверены, что хотите удалить <strong>{{ product.name }}</strong> (ID {{ product.pk }})?</p>
+        <form method="post" class="neko-actions">
+            {% csrf_token %}
+            <button type="submit" class="neko-btn neko-btn--danger">Да, удалить</button>
+            <a class="neko-btn neko-btn--outline" href="{% url 'product_detail' product.pk %}">Отмена</a>
+        </form>
+    </div>
+</main>
+{% endblock %}

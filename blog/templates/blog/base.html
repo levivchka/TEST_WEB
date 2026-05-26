@@ -4,41 +4,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}NEKO Shop{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>{% block title %}NEKO — аниме-магазин{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'blog/css/neko.css' %}">
+    {% block extra_head %}{% endblock %}
+    <link rel="icon" href="{% static 'blog/img/neko_logo.svg' %}" type="image/svg+xml">
 </head>
-<body class="neko-theme">
-    <nav class="navbar navbar-expand-lg navbar-dark neko-navbar sticky-top">
-        <div class="container">
-            <a class="navbar-brand neko-brand" href="{% url 'home' %}">NEKO</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Меню">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="nav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'catalog' %}">Каталог</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'orders' %}">Заказы</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'statistics' %}">Статистика</a></li>
+<body class="neko-figma">
+    {% block header %}
+    <header class="neko-header">
+        <div class="neko-container neko-header__inner">
+            <a class="neko-logo" href="{% url 'home' %}" aria-label="NEKO — на главную">
+                <img src="{% static 'blog/img/neko_logo.svg' %}" alt="NEKO" width="56" height="44">
+            </a>
+            <a class="neko-btn-catalog" href="{% url 'catalog' %}">Каталог</a>
+            <form class="neko-search-header" method="get" action="{% url 'home' %}" role="search">
+                <span class="neko-search-header__icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9a9a9a" stroke-width="2.2" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="M20 20l-3.5-3.5"/>
+                    </svg>
+                </span>
+                <input type="search" name="q" placeholder="Поиск..." value="{{ q|default:'' }}" aria-label="Поиск товаров">
+                <button type="submit" class="visually-hidden" aria-label="Найти">Найти</button>
+            </form>
+            <div class="neko-header__actions">
+                <button type="button" class="neko-icon-btn neko-burger" id="nekoBurger" aria-label="Меню" aria-expanded="false">
+                    <svg class="neko-burger-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                        <line class="neko-burger-line" x1="5" y1="8" x2="23" y2="8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                        <line class="neko-burger-line" x1="5" y1="14" x2="23" y2="14" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                        <line class="neko-burger-line" x1="5" y1="20" x2="23" y2="20" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </button>
+                <a href="{% url 'statistics' %}" class="neko-profile-icon" aria-label="Профиль" title="Профиль">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M5 20c0-3.5 3.5-6 7-6s7 2.5 7 6"/>
+                    </svg>
+                </a>
+            </div>
+            <nav class="neko-mobile-nav" id="nekoMobileNav" aria-label="Мобильное меню">
+                <a href="{% url 'home' %}">Главная</a>
+                <a href="{% url 'catalog' %}">Каталог</a>
+                <a href="{% url 'product_create' %}">Добавить товар</a>
+                <a href="{% url 'widget_new_products' %}">Новинки</a>
+                <a href="{% url 'widget_top_rated' %}">Хиты</a>
+            </nav>
+        </div>
+    </header>
+    {% endblock %}
+
+    {% if messages %}
+        <div class="neko-container" style="margin-top:12px">
+            {% for message in messages %}
+                <p style="background:#fff;border:2px solid var(--neko-primary);padding:10px;border-radius:12px">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    {% block footer %}
+    <footer class="neko-footer neko-container">
+        <div class="neko-footer__grid">
+            <div>
+                <h3 class="neko-footer__title"><span class="neko-star">✦</span> для связи</h3>
+                <ul>
+                    <li><a href="tel:+996555123456">+996 555 123 456</a></li>
+                    <li><a href="mailto:hello@neko.kg">hello@neko.kg</a></li>
                 </ul>
-                <form class="d-flex neko-search" method="get" action="{% url 'home' %}" role="search">
-                    <input class="form-control me-2" name="q" placeholder="Поиск товаров..." value="{{ q|default:'' }}" aria-label="Поиск">
-                    <button class="btn neko-btn-primary" type="submit">Найти</button>
-                </form>
+                <div class="neko-social">
+                    <a href="#" title="WhatsApp">WA</a>
+                    <a href="#" title="Telegram">TG</a>
+                </div>
+            </div>
+            <div>
+                <h3 class="neko-footer__title"><span class="neko-star">✦</span> магазины:</h3>
+                <ul>
+                    <li>ежедневно 11:00 — 21:00</li>
+                    <li>г. Бишкек, ул. Примерная 12</li>
+                    <li>г. Бишкек, ТЦ «Аниме», 2 этаж</li>
+                </ul>
+                <p><a href="#">перейти к карте →</a></p>
+            </div>
+            <div>
+                <h3 class="neko-footer__title"><span class="neko-star">✦</span> Каталог:</h3>
+                <ul>
+                    <li><a href="{% url 'widget_new_products' %}">Новинки</a></li>
+                    <li><a href="{% url 'catalog' %}">Манга</a></li>
+                    <li><a href="{% url 'catalog' %}">Фандом</a></li>
+                    <li><a href="{% url 'widget_top_rated' %}">Популярные товары</a></li>
+                    <li><a href="{% url 'orders' %}">Доставка</a></li>
+                </ul>
             </div>
         </div>
-    </nav>
+        <div class="neko-footer__bottom">
+            <span>© Магазин NEKO 2025</span>
+            <div class="neko-payments" aria-label="Способы оплаты">
+                <span>Mir</span><span>GPay</span><span>Visa</span><span>MC</span><span>Apple Pay</span>
+            </div>
+        </div>
+    </footer>
+    {% endblock %}
 
-    <main class="container py-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-info">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-        {% block content %}{% endblock %}
-        <p class="text-center neko-footer-note mt-4 mb-0">NEKO — аниме-магазин · лабораторная работа «Главная страница»</p>
-    </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'blog/js/neko.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -41,9 +41,14 @@ class Command(BaseCommand):
             c, _ = Category.objects.get_or_create(name=f'Категория {i + 1}')
             categories.append(c)
 
+        tag_names = [
+            'Манга', 'Фигурка', 'Мерч', 'Косплей', 'Оригинал',
+            'Хит', 'Новинка', 'Naruto', 'Genshin', 'Maid',
+            'Аниме', 'Коллекция', 'Постер', 'Кружка', 'Брелок',
+        ]
         tags = []
-        for i in range(10):
-            t, _ = Tag.objects.get_or_create(name=f'Тег {i + 1}')
+        for name in tag_names:
+            t, _ = Tag.objects.get_or_create(name=name)
             tags.append(t)
 
         users = []
@@ -72,7 +77,14 @@ class Command(BaseCommand):
                     'is_active': True,
                 }
             )
-            p.tags.set([tags[i % len(tags)], tags[(i + 1) % len(tags)]])
+            product_tags = [
+                tags[i % len(tags)],
+                tags[(i + 2) % len(tags)],
+                tags[(i + 5) % len(tags)],
+            ]
+            if i % 2 == 0:
+                product_tags.append(tags[(i + 7) % len(tags)])
+            p.tags.set(product_tags)
             products.append(p)
 
         # Reviews (10+)
@@ -140,6 +152,7 @@ class Command(BaseCommand):
                 },
             )
             Product.objects.filter(pk=p.pk).update(created_at=now)
+            p.tags.set([tags[6], tags[1], tags[9]])  # Новинка, Фигурка, Maid
 
         # Favorites (10+)
         for i in range(10):

@@ -1,0 +1,26 @@
+{% load static %}
+<li class="neko-widget-item">
+    <span class="neko-widget-item__rank">{{ forloop.counter }}</span>
+    <img
+        class="neko-widget-item__thumb"
+        src="{% if p.image %}{{ p.image.url }}{% else %}{% static 'blog/img/product_placeholder.svg' %}{% endif %}"
+        alt=""
+        width="48"
+        height="48"
+        loading="lazy"
+    >
+    <div class="neko-widget-item__body">
+        <a href="{{ p.get_absolute_url }}" class="neko-widget-item__title">{{ p.name }}</a>
+        {% if p.name_en %}
+            <div class="neko-widget-item__sub">{{ p.name_en }}</div>
+        {% endif %}
+        <div class="neko-widget-item__meta">
+            {{ p.created_at|date:"d.m.Y" }}
+            {% if p.avg_rating is not None %} · ★ {{ p.avg_rating|floatformat:1 }}{% endif %}
+        </div>
+        <div class="neko-widget-item__foot">
+            <span class="neko-widget-item__price">{{ p.price }} ₽</span>
+            <button type="button" class="neko-widget-fav" disabled title="В избранное">♡</button>
+        </div>
+    </div>
+</li>

@@ -1,27 +1,109 @@
 {% extends 'blog/base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} — NEKO{% endblock %}
+
 {% block content %}
-<h1>{{ product.name }}</h1>
-<p>Цена: {{ product.price }} руб.</p>
-<p>Категория: {{ product.category }}</p>
-<p>Средняя оценка: {{ avg_rating|default:"Нет оценок" }}</p>
+<main class="neko-container neko-page">
+    <nav class="neko-breadcrumb" aria-label="Навигация">
+        <a href="{% url 'home' %}">Главная</a> →
+        <a href="{% url 'catalog' %}">Каталог</a> →
+        <span>{{ product.name }}</span>
+    </nav>
 
-<h2>Отзывы</h2>
-{% for review in reviews %}
-    <div>
-        <p><strong>{{ review.user.name }}</strong> — {{ review.rating }}★</p>
-        <p>{{ review.text }}</p>
-        <p><small>{{ review.created_at }}</small></p>
-        <a href="{% url 'edit_review' review.id %}">Редактировать</a>
-        <a href="{% url 'delete_review' review.id %}">Удалить</a>
+    <div class="neko-product-page__grid">
+        <div class="neko-product-gallery">
+            <img
+                src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'blog/img/product_placeholder.svg' %}{% endif %}"
+                alt="{{ product.name }}"
+            >
+        </div>
+
+        <div class="neko-product-info">
+            <h1>{{ product.name }}</h1>
+            {% if product.name_en %}
+                <p class="neko-product-info__en">{{ product.name_en }}</p>
+            {% endif %}
+
+            <p class="neko-product-price">
+                {{ product.price }} ₽
+                {% if product.old_price %}<del>{{ product.old_price }} ₽</del>{% endif %}
+            </p>
+
+            {% if product.description %}
+                <p>{{ product.description }}</p>
+            {% endif %}
+
+            <dl class="neko-specs">
+                <dt>ID товара</dt>
+                <dd>{{ product.pk }}</dd>
+                <dt>Категория</dt>
+                <dd>{{ product.category|default:"—" }}</dd>
+                <dt>Остаток на складе</dt>
+                <dd>{{ product.stock_quantity }} шт.</dd>
+                <dt>Статус</dt>
+                <dd>{% if product.is_active %}Активен{% else %}Скрыт{% endif %}</dd>
+                <dt>Дата добавления</dt>
+                <dd>{{ product.created_at|date:"d.m.Y H:i" }}</dd>
+                <dt>Рейтинг</dt>
+                <dd>
+                    {% if avg_rating %}{{ avg_rating|floatformat:1 }} ★ ({{ review_count }} отзывов){% else %}Пока нет отзывов{% endif %}
+                </dd>
+                <dt>Теги</dt>
+                <dd>
+                    <div class="neko-tags-row">
+                        {% for t in product.tags.all %}
+                            <span class="neko-badge-tag">{{ t.name }}</span>
+                        {% empty %}
+                            —
+                        {% endfor %}
+                    </div>
+                </dd>
+            </dl>
+
+            <div class="neko-actions">
+                <button type="button" class="neko-btn neko-btn--outline" disabled>♡ В избранное</button>
+                <a class="neko-btn neko-btn--outline" href="{% url 'product_edit' product.pk %}">Редактировать</a>
+                <a class="neko-btn neko-btn--danger" href="{% url 'product_delete' product.pk %}">Удалить</a>
+            </div>
+        </div>
     </div>
-{% empty %}
-    <p>Отзывов пока нет</p>
-{% endfor %}
 
-<h3>Оставить отзыв</h3>
-<form method="post" action="{% url 'add_review' product.id %}">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Отправить</button>
-</form>
+    <section class="neko-reviews">
+        <h2 class="neko-section-title" style="font-size:1.6rem">
+            <span class="neko-star">✦</span> Отзывы <span class="neko-star">✦</span>
+        </h2>
+
+        {% for review in reviews %}
+            <article class="neko-review-card">
+                <div class="neko-review-card__head">
+                    <strong>{{ review.user.name|default:review.user.email }}</strong>
+                    <span>{{ review.rating }} ★</span>
+                </div>
+                <p>{{ review.text|default:"Без текста" }}</p>
+                <small style="color:var(--neko-text-muted)">{{ review.created_at|date:"d.m.Y H:i" }}</small>
+                <div class="neko-actions" style="margin-top:8px">
+                    <a class="neko-btn neko-btn--small neko-btn--outline" href="{% url 'edit_review' review.id %}">Изменить отзыв</a>
+                    <a class="neko-btn neko-btn--small neko-btn--danger" href="{% url 'delete_review' review.id %}">Удалить</a>
+                </div>
+            </article>
+        {% empty %}
+            <p class="neko-alert">Отзывов пока нет — будьте первым!</p>
+        {% endfor %}
+
+        <div class="neko-form-card" style="margin-top:20px">
+            <h3 class="neko-widget-box__title">Оставить отзыв</h3>
+            <form method="post" action="{% url 'add_review' product.id %}">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="neko-form-row">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="neko-btn">Отправить</button>
+            </form>
+        </div>
+    </section>
+</main>
 {% endblock %}

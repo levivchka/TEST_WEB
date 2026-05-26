@@ -1,22 +1,47 @@
- {% extends 'blog/base.html' %}
+{% extends 'blog/base.html' %}
+
+{% block title %}Каталог — NEKO{% endblock %}
+
 {% block content %}
-<h1>Каталог товаров</h1>
+<main class="neko-container neko-page">
+    <nav class="neko-breadcrumb">
+        <a href="{% url 'home' %}">Главная</a> → <span>Каталог</span>
+    </nav>
 
-<h2>Новинки за 7 дней</h2>
-{% for p in new_products %}
-    <p>{{ p.name }}</p>
-{% empty %}
-    <p>Новинок нет</p>
-{% endfor %}
+    <div class="neko-catalog-head">
+        <h1 class="neko-section-title" style="margin:0;font-size:2rem">
+            <span class="neko-star">✦</span> Каталог товаров <span class="neko-star">✦</span>
+        </h1>
+        <a class="neko-btn" href="{% url 'product_create' %}">+ Добавить товар</a>
+    </div>
 
-<h2>Все товары</h2>
-{% for p in products %}
-    <p>
-        <a href="{{ p.get_absolute_url }}">{{ p.name }}</a>
-        — {{ p.price }} руб.
-        {% if p.old_price %}(было {{ p.old_price }}){% endif %}
+    <p class="neko-alert">
+        Управление товарами: откройте карточку, редактируйте или нажмите «Удалить» — после перезагрузки исчезнет только выбранный товар.
     </p>
-{% empty %}
-    <p>Товаров нет</p>
-{% endfor %}
+
+    <div class="neko-catalog-list">
+        {% for p in products %}
+            <div class="neko-catalog-item">
+                <div>
+                    <a class="neko-catalog-item__title" href="{% url 'product_detail' p.pk %}">{{ p.name }}</a>
+                    <div class="neko-catalog-item__meta">
+                        ID {{ p.pk }} · {{ p.price }} ₽
+                        {% if p.category %} · {{ p.category.name }}{% endif %}
+                        {% if not p.is_active %} · <em>неактивен</em>{% endif %}
+                    </div>
+                </div>
+                <div class="neko-catalog-item__actions">
+                    <a class="neko-btn neko-btn--small neko-btn--outline" href="{% url 'product_detail' p.pk %}">Открыть</a>
+                    <a class="neko-btn neko-btn--small neko-btn--outline" href="{% url 'product_edit' p.pk %}">Изменить</a>
+                    <form method="post" action="{% url 'product_delete' p.pk %}" style="display:inline" onsubmit="return confirm('Удалить «{{ p.name|escapejs }}»?');">
+                        {% csrf_token %}
+                        <button type="submit" class="neko-btn neko-btn--small neko-btn--danger">Удалить</button>
+                    </form>
+                </div>
+            </div>
+        {% empty %}
+            <p style="padding:20px">Товаров нет. <a href="{% url 'product_create' %}">Добавить первый</a> или <code>py manage.py seed_demo</code>.</p>
+        {% endfor %}
+    </div>
+</main>
 {% endblock %}

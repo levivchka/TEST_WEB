@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.db import models
 
 from .models import Product, Order, Banner, Review, User, Category, Tag
-from .forms import ReviewForm
+from .forms import ReviewForm, ProductForm
 
 
 def lab6(request):
@@ -78,29 +78,19 @@ def lab6(request):
 
 
 def catalog(request):
-    products = Product.product_manager.active().select_related('category').filter(
-        stock_quantity__gt=0,
-    ).exclude(
-        category__name='Аксессуары',
-    ).order_by('price')
-
-    week_ago = timezone.now() - timezone.timedelta(days=7)
-    new_products = Product.objects.filter(
-        created_at__gte=week_ago,
-        is_active=True,
-    )
-
-    banners = Banner.objects.filter(is_active=True)
+    products = Product.objects.filter(is_active=True).select_related(
+        'category',
+    ).prefetch_related('tags').order_by('-created_at')
 
     return render(request, 'blog/catalog.html', {
         'products': products,
-        'new_products': new_products,
-        'banners': banners,
     })
 
 
 def home(request):
     q = (request.GET.get('q') or '').strip()
+    tab = request.GET.get('tab', 'hits')
+    category_filter = request.GET.get('category', '').strip()
 
     now = timezone.now()
     week_ago = timezone.now() - timezone.timedelta(days=7)
@@ -108,20 +98,19 @@ def home(request):
     new_products = Product.objects.filter(
         is_active=True,
         created_at__gte=week_ago,
-    ).select_related('category').order_by('-created_at')[:5]
+    ).select_related('category').order_by('-created_at')[:8]
 
     top_rated = Product.objects.filter(
         is_active=True,
     ).select_related('category').annotate(
         avg_rating=Avg('reviews__rating'),
         review_count=Count('reviews'),
-    ).order_by('-avg_rating', '-review_count', 'name')[:5]
+    ).order_by('-avg_rating', '-review_count', 'name')[:8]
 
     categories = Category.objects.all().order_by('name')[:10]
 
     tags = Tag.objects.all().order_by('name').distinct()[:15]
 
-    # Виджет 4 Баннеры (filter + exclude по датам) + select_related для товара
     active_banners = Banner.objects.filter(
         is_active=True,
         starts_at__lte=now,
@@ -129,7 +118,26 @@ def home(request):
         ends_at__lt=now,
     ).select_related('product').order_by('-starts_at')[:5]
 
+    hero_banner = active_banners.first()
+    promo_banners = list(active_banners[1:3])
+
     active_products_total = Product.objects.filter(is_active=True).aggregate(total=Count('id'))['total']
+
+    if tab == 'new':
+        grid_qs = Product.objects.filter(
+            is_active=True,
+            created_at__gte=week_ago,
+        ).select_related('category').prefetch_related('tags').order_by('-created_at')
+    else:
+        grid_qs = Product.objects.filter(
+            is_active=True,
+        ).select_related('category').prefetch_related('tags').annotate(
+            avg_rating=Avg('reviews__rating'),
+            review_count=Count('reviews'),
+        ).order_by('-avg_rating', '-review_count', 'name')
+
+    if category_filter:
+        grid_qs = grid_qs.filter(category_id=category_filter)
 
     search_results = []
     if q:
@@ -141,15 +149,23 @@ def home(request):
             models.Q(description__icontains=q) |
             models.Q(category__name__icontains=q) |
             models.Q(tags__name__icontains=q)
-        ).distinct().order_by('-created_at')[:20]
+        ).distinct().select_related('category').order_by('-created_at')[:20]
+        grid_products = search_results[:8]
+    else:
+        grid_products = grid_qs[:8]
 
     return render(request, 'blog/home.html', {
         'q': q,
+        'tab': tab,
+        'category_filter': category_filter,
         'new_products': new_products,
         'top_rated': top_rated,
+        'grid_products': grid_products,
         'categories': categories,
         'tags': tags,
         'active_banners': active_banners,
+        'hero_banner': hero_banner,
+        'promo_banners': promo_banners,
         'active_products_total': active_products_total,
         'search_results': search_results,
     })
@@ -175,19 +191,68 @@ def widget_catalog(request):
 
 
 def product_detail(request, pk):
-    product = get_object_or_404(Product, pk=pk)
+    product = get_object_or_404(
+        Product.objects.select_related('category').prefetch_related('tags', 'reviews__user'),
+        pk=pk,
+    )
 
-    reviews = product.reviews.all()
-    avg_rating = product.reviews.aggregate(avg=Avg('rating'))
+    reviews = product.reviews.all().order_by('-created_at')
+    review_stats = product.reviews.aggregate(
+        avg=Avg('rating'),
+        count=Count('id'),
+    )
 
     form = ReviewForm()
 
     return render(request, 'blog/product.html', {
         'product': product,
         'reviews': reviews,
-        'avg_rating': avg_rating['avg'],
+        'avg_rating': review_stats['avg'],
+        'review_count': review_stats['count'],
         'form': form,
     })
+
+
+def product_create(request):
+    if request.method == 'POST':
+        form = ProductForm(request.POST)
+        if form.is_valid():
+            product = form.save()
+            messages.success(request, f'Товар «{product.name}» добавлен.')
+            return redirect('product_detail', pk=product.pk)
+    else:
+        form = ProductForm()
+    return render(request, 'blog/product_form.html', {
+        'form': form,
+        'title': 'Добавить товар',
+    })
+
+
+def product_edit(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'POST':
+        form = ProductForm(request.POST, instance=product)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Товар обновлён.')
+            return redirect('product_detail', pk=product.pk)
+    else:
+        form = ProductForm(instance=product)
+    return render(request, 'blog/product_form.html', {
+        'form': form,
+        'title': f'Редактировать: {product.name}',
+        'product': product,
+    })
+
+
+def product_delete(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'POST':
+        name = product.name
+        product.delete()
+        messages.success(request, f'Товар «{name}» удалён.')
+        return redirect('catalog')
+    return render(request, 'blog/product_confirm_delete.html', {'product': product})
 
 
 def orders(request):
